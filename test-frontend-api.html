@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supabase API 前端测试</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #fff;
+        }
+        h1 { color: #ff6b35; }
+        .test-section {
+            background: #2a2a2a;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border: 1px solid #444;
+        }
+        button {
+            background: #ff6b35;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        button:hover {
+            background: #ff5520;
+        }
+        .result {
+            background: #333;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 6px;
+            border: 1px solid #555;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .success { color: #4ade80; }
+        .error { color: #f87171; }
+        .info { color: #60a5fa; }
+        pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .product-card {
+            background: #2a2a2a;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 6px;
+            border: 1px solid #444;
+        }
+        .product-card h3 { color: #ff6b35; margin-top: 0; }
+        .stat { display: inline-block; margin-right: 20px; }
+        .stat-label { color: #888; font-size: 14px; }
+        .stat-value { color: #fff; font-size: 20px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Supabase API 前端测试工具</h1>
+    <p class="info">此页面直接在浏览器中测试 Supabase API 调用，模拟真实前端环境</p>
+
+    <div class="test-section">
+        <h2>📊 测试统计</h2>
+        <div>
+            <div class="stat">
+                <div class="stat-label">Supabase URL:</div>
+                <div class="stat-value" id="supabaseUrl" style="font-size: 14px;"></div>
+            </div>
+        </div>
+        <div style="margin-top: 10px;">
+            <div class="stat">
+                <div class="stat-label">测试状态:</div>
+                <div class="stat-value" id="testStatus">未开始</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">产品数量:</div>
+                <div class="stat-value" id="productCount">0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>🧪 测试操作</h2>
+        <button onclick="testFeaturedProducts()">1. 测试获取精选产品</button>
+        <button onclick="testAllProducts()">2. 测试获取所有产品</button>
+        <button onclick="testCategories()">3. 测试获取分类</button>
+        <button onclick="clearResults()">清除结果</button>
+    </div>
+
+    <div class="test-section">
+        <h2>📝 测试结果</h2>
+        <div id="results" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>🛍️ 产品展示</h2>
+        <div id="productDisplay"></div>
+    </div>
+
+    <script type="module">
+        // 使用环境变量或硬编码配置
+        const SUPABASE_URL = 'https://lxtwuqchxebxjvmehyad.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx4dHd1cWNoeGVieGp2bWVoeWFkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE3MDc5MjAsImV4cCI6MjA3NzI4MzkyMH0.XQrR3z7WscRDadPMUYG0a9eOKRm-1fiL0zHknFO_00o';
+
+        // 显示配置信息
+        document.getElementById('supabaseUrl').textContent = SUPABASE_URL;
+
+        let allProducts = [];
+
+        function log(message, type = 'info') {
+            const results = document.getElementById('results');
+            const time = new Date().toLocaleTimeString();
+            const className = type === 'error' ? 'error' : type === 'success' ? 'success' : 'info';
+            results.innerHTML += `<div class="${className}">[${time}] ${message}</div>`;
+            results.scrollTop = results.scrollHeight;
+        }
+
+        function updateStats(status, count) {
+            document.getElementById('testStatus').textContent = status;
+            if (count !== undefined) {
+                document.getElementById('productCount').textContent = count;
+            }
+        }
+
+        async function testFeaturedProducts() {
+            log('========================================', 'info');
+            log('🔍 开始测试：获取精选产品', 'info');
+            updateStats('测试中...', 0);
+
+            try {
+                const url = `${SUPABASE_URL}/rest/v1/products?is_active=eq.true&featured=eq.true&order=created_at.desc&limit=6`;
+                
+                log(`📡 请求 URL: ${url}`);
+                
+                const response = await fetch(url, {
+                    headers: {
+                        'apikey': SUPABASE_ANON_KEY,
+                        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                log(`📊 响应状态: ${response.status} ${response.statusText}`, response.ok ? 'success' : 'error');
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    log(`❌ 错误详情: ${errorText}`, 'error');
+                    updateStats('测试失败', 0);
+                    return;
+                }
+
+                const data = await response.json();
+                log(`✅ 成功获取 ${data.length} 个精选产品`, 'success');
+                updateStats('测试成功', data.length);
+
+                if (data.length === 0) {
+                    log('⚠️ 警告: 返回的产品数量为 0', 'error');
+                } else {
+                    log(`📦 产品列表:`, 'info');
+                    data.forEach((product, index) => {
+                        log(`  ${index + 1}. ${product.name} - $${product.price}`, 'success');
+                        log(`     SKU: ${product.sku}, Featured: ${product.featured}, Active: ${product.is_active}`, 'info');
+                    });
+                    displayProducts(data);
+                }
+
+            } catch (error) {
+                log(`❌ 异常: ${error.message}`, 'error');
+                console.error(error);
+                updateStats('异常', 0);
+            }
+        }
+
+        async function testAllProducts() {
+            log('========================================', 'info');
+            log('🔍 开始测试：获取所有活跃产品', 'info');
+            updateStats('测试中...', 0);
+
+            try {
+                const url = `${SUPABASE_URL}/rest/v1/products?is_active=eq.true&order=featured.desc,created_at.desc`;
+                
+                log(`📡 请求 URL: ${url}`);
+                
+                const response = await fetch(url, {
+                    headers: {
+                        'apikey': SUPABASE_ANON_KEY,
+                        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                log(`📊 响应状态: ${response.status} ${response.statusText}`, response.ok ? 'success' : 'error');
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    log(`❌ 错误详情: ${errorText}`, 'error');
+                    updateStats('测试失败', 0);
+                    return;
+                }
+
+                const data = await response.json();
+                allProducts = data;
+                const featuredCount = data.filter(p => p.featured).length;
+                
+                log(`✅ 成功获取 ${data.length} 个产品`, 'success');
+                log(`   其中精选产品: ${featuredCount} 个`, 'info');
+                updateStats('测试成功', data.length);
+
+            } catch (error) {
+                log(`❌ 异常: ${error.message}`, 'error');
+                console.error(error);
+                updateStats('异常', 0);
+            }
+        }
+
+        async function testCategories() {
+            log('========================================', 'info');
+            log('🔍 开始测试：获取分类', 'info');
+
+            try {
+                const url = `${SUPABASE_URL}/rest/v1/categories?is_active=eq.true&order=sort_order.asc`;
+                
+                log(`📡 请求 URL: ${url}`);
+                
+                const response = await fetch(url, {
+                    headers: {
+                        'apikey': SUPABASE_ANON_KEY,
+                        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                log(`📊 响应状态: ${response.status} ${response.statusText}`, response.ok ? 'success' : 'error');
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    log(`❌ 错误详情: ${errorText}`, 'error');
+                    // 尝试不使用 is_active 筛选
+                    log(`ℹ️ 尝试不使用 is_active 筛选条件...`, 'info');
+                    const altUrl = `${SUPABASE_URL}/rest/v1/categories?order=sort_order.asc`;
+                    const altResponse = await fetch(altUrl, {
+                        headers: {
+                            'apikey': SUPABASE_ANON_KEY,
+                            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+                            'Content-Type': 'application/json'
+                        }
+                    });
+                    
+                    if (altResponse.ok) {
+                        const data = await altResponse.json();
+                        log(`✅ 成功获取 ${data.length} 个分类（无is_active筛选）`, 'success');
+                        data.forEach((cat, index) => {
+                            log(`  ${index + 1}. ${cat.name} (${cat.slug})`, 'info');
+                        });
+                    }
+                    return;
+                }
+
+                const data = await response.json();
+                log(`✅ 成功获取 ${data.length} 个分类`, 'success');
+
+                data.forEach((cat, index) => {
+                    log(`  ${index + 1}. ${cat.name} (${cat.slug})`, 'info');
+                });
+
+            } catch (error) {
+                log(`❌ 异常: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+
+        function displayProducts(products) {
+            const display = document.getElementById('productDisplay');
+            display.innerHTML = '<h3>📦 产品详情</h3>';
+            
+            products.forEach(product => {
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.innerHTML = `
+                    <h3>${product.name}</h3>
+                    <p><strong>价格:</strong> $${product.price}</p>
+                    <p><strong>SKU:</strong> ${product.sku}</p>
+                    <p><strong>描述:</strong> ${product.short_description || product.description || '无'}</p>
+                    <p><strong>库存:</strong> ${product.stock_quantity}</p>
+                    <p><strong>状态:</strong> 
+                        ${product.is_active ? '<span class="success">✓ 活跃</span>' : '<span class="error">✗ 未活跃</span>'}
+                        ${product.featured ? '<span class="success">★ 精选</span>' : ''}
+                    </p>
+                `;
+                display.appendChild(card);
+            });
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('productDisplay').innerHTML = '';
+            updateStats('未开始', 0);
+        }
+
+        // 将函数暴露到全局作用域
+        window.testFeaturedProducts = testFeaturedProducts;
+        window.testAllProducts = testAllProducts;
+        window.testCategories = testCategories;
+        window.clearResults = clearResults;
+
+        // 页面加载完成后自动运行测试
+        log('✅ 测试工具已就绪', 'success');
+        log('💡 点击上方按钮开始测试，或等待自动测试...', 'info');
+        
+        // 自动运行测试
+        setTimeout(() => {
+            log('🚀 自动开始测试...', 'info');
+            testFeaturedProducts();
+        }, 1000);
+    </script>
+</body>
+</html>
